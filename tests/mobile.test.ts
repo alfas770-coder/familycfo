@@ -26,6 +26,18 @@ describe('mobile authentication gateway', () => {
     expect((await app.inject({ method: 'POST', url: '/api/scrape', headers, payload: {} })).statusCode).toBe(401);
   });
 
+  it('lets the home-screen install files through without a session, and nothing else', async () => {
+    const app = gateway();
+    const login = await app.inject({ url: '/', headers: { host } });
+    expect(login.body).toContain('rel="apple-touch-icon"');
+    // targetPort 1 refuses, so a forwarded request ends as 502 instead of the 401/login page
+    for (const path of ['/manifest.webmanifest', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png']) {
+      expect((await app.inject({ url: path, headers: { host } })).statusCode).toBe(502);
+    }
+    expect((await app.inject({ method: 'POST', url: '/manifest.webmanifest', headers, payload: {} })).statusCode).toBe(401);
+    expect((await app.inject({ url: '/api/transactions', headers: { host } })).statusCode).toBe(401);
+  });
+
   it('checks Host and Origin and blocks tunnel controls even after login', async () => {
     const app = gateway();
     for (const path of ['/api/mobile', '/api/mobile/start', '/api/%6dobile/stop']) {

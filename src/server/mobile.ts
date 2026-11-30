@@ -7,11 +7,12 @@ import { existsSync } from 'node:fs';
 const SESSION_MS = 12 * 60 * 60_000;
 const COOKIE = '__Host-familycfo';
 const MAX_FAILED_ATTEMPTS = 20;
+const PUBLIC_INSTALL_FILES = new Set(['/manifest.webmanifest', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png']);
 const secureEqual = (a: string, b: string) => {
   const x = Buffer.from(a), y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
 };
-const loginHtml = `<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+const loginHtml = `<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FamilyCFO">
 <title>FamilyCFO · חיבור לנייד</title><style>body{font:18px system-ui;max-width:360px;margin:15vh auto;padding:24px;background:#f5f6fa;color:#162238}input,button{font:inherit;box-sizing:border-box;width:100%;padding:12px;margin:8px 0}input{direction:ltr}button{background:#243c8c;color:white;border:0;border-radius:8px}#error{color:#a11}</style>
 <h1>FamilyCFO</h1><p>הזינו את קוד הגישה שמופיע בהגדרות במחשב.</p><form id="login"><label for="code">קוד גישה</label><input id="code" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" placeholder="6 ספרות" required><button>התחברות</button><p id="error" role="alert"></p></form><script src="/mobile-login.js" defer></script></html>`;
 const loginScript = `document.getElementById('login').addEventListener('submit',async e=>{e.preventDefault();try{const r=await fetch('/mobile-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:document.getElementById('code').value.trim()})});if(r.ok)location.replace('/');else{const error=await r.json().catch(()=>null);document.getElementById('error').textContent=error?.error||(r.status===429?'יותר מדי ניסיונות. נסו שוב בעוד דקה.':'קוד שגוי או חיבור שפג תוקפו');}}catch{document.getElementById('error').textContent='החיבור אינו זמין';}});`;
@@ -46,6 +47,8 @@ export function buildMobileGateway(opts: GatewayOptions): FastifyInstance {
     if (/^\/api\/mobile(?:\/|$)/i.test(path)) return reply.code(403).send({ error: 'manage this connection on the computer' });
     if (path === '/mobile-login' && req.method === 'POST') return;
     if (path === '/mobile-login.js' && req.method === 'GET') return;
+    // Home-screen install files are public and hold no household data; iOS fetches them without the session cookie.
+    if (PUBLIC_INSTALL_FILES.has(path) && ['GET', 'HEAD'].includes(req.method)) return;
     const cookie = req.headers.cookie?.split(';').map(s => s.trim()).find(s => s.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1) ?? '';
     if (!secureEqual(cookie, opts.session)) {
       if (req.method === 'GET' && !path.startsWith('/api/')) return reply.type('text/html').send(loginHtml);
