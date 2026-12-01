@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, ChevronDown, ChevronUp, CreditCard, EyeOff, Flag, Hash, Inbox,
   MoreHorizontal, PenLine, PieChart, PiggyBank, Plus, Receipt, Scale, ShoppingBag, TrendingUp, Undo2, X,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { api, qs, type Tx } from '../api';
 import { useFilters, useLookups } from '../state';
@@ -14,6 +15,7 @@ import {
 } from '../components/ui';
 import { CategoryReport } from '../components/CategoryReport';
 import { ManualEntry } from '../components/ManualEntry';
+import { StatementImport } from '../components/StatementImport';
 import { MemberAvatar } from '@/lib/visuals';
 
 interface TxPage { total: number; totals: { income: number; spend: number; businessIncome: number; businessSpend: number; moved: number }; rows: Tx[] }
@@ -75,6 +77,7 @@ export default function Transactions() {
   const [showCategories, setShowCategories] = useState(false);
   // hand-entered rows (cash, paid by someone else…): null = closed, 'new' = adding, a row = editing it
   const [manual, setManual] = useState<Tx | 'new' | null>(null);
+  const [importing, setImporting] = useState(false);
   const [suggestRule, setSuggestRule] = useState<{ tx: Tx; patch: Record<string, unknown>; count: number } | null>(null);
 
   const query = {
@@ -165,6 +168,7 @@ export default function Transactions() {
         subtitle={data ? <>{data.total} תנועות{cycle && !review ? ` · ${monthName(cycle)}` : ''}</> : undefined}
         actions={<>
           <button className="btn" onClick={() => setShowCategories(true)} disabled={!data}><PieChart />פירוט לפי קטגוריות</button>
+          <button className="btn" onClick={() => setImporting(true)}><FileSpreadsheet />ייבוא מקובץ</button>
           <button className="btn btn-primary" onClick={() => setManual('new')}><Plus />הוספת הוצאה</button>
         </>} />
 
@@ -337,6 +341,7 @@ export default function Transactions() {
         </Modal>
       )}
 
+      {importing && <StatementImport onClose={() => setImporting(false)} onImported={() => { invalidate(); qc.invalidateQueries({ queryKey: ['meta'] }); }} />}
       {manual && <ManualEntry tx={manual === 'new' ? null : manual} defaultMemberId={params.member ? Number(params.member) : undefined}
         onClose={() => setManual(null)} onSaved={() => { invalidate(); setManual(null); }} />}
 

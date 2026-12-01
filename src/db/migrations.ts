@@ -700,7 +700,7 @@ export const MANUAL_ACCOUNT_ID = 'manual:entries';
 
 const COMPANY_NAMES: Record<string, string> = {
   hapoalim: 'הפועלים', leumi: 'לאומי', discount: 'דיסקונט', mizrahi: 'מזרחי טפחות', mercantile: 'מרכנתיל',
-  otsarHahayal: 'אוצר החייל', union: 'איגוד', beinleumi: 'הבינלאומי', massad: 'מסד', yahav: 'יהב', oneZero: 'וואן זירו',
+  otsarHahayal: 'אוצר החייל', union: 'איגוד', beinleumi: 'הבינלאומי', massad: 'מסד', yahav: 'יהב', oneZero: 'וואן זירו', pepper: 'פפר',
   pagi: 'פאגי', visaCal: 'כאל', isracard: 'ישראכרט', amex: 'אמריקן אקספרס', max: 'מקס', beyahadBishvilha: 'ביחד בשבילך',
   behatsdaa: 'בהצדעה',
 };
@@ -728,4 +728,6 @@ function legacyFriendlyName(accountId: string): string {
 export const BANK_COMPANIES = new Set([
   'hapoalim', 'leumi', 'discount', 'mercantile', 'mizrahi', 'otsarHahayal', 'union',
   'beinleumi', 'massad', 'yahav', 'oneZero', 'pagi',
+  // not scraped: statements imported from a file
+  'pepper', 'other',
 ]);

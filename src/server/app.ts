@@ -9,6 +9,7 @@ import { agentRoutes } from './agent.js';
 import { insuranceRoutes } from './routes/insurance.js';
 import { pensionRoutes } from './routes/pension.js';
 import { investmentRoutes } from './routes/investments.js';
+import { statementImportRoutes } from './routes/statementImport.js';
 import { setRate } from '../analytics/fx.js';
 import { mobileRoutes } from './mobile.js';
 
@@ -98,6 +99,7 @@ export function buildApp(db: DB, opts: Pick<ServerOptions, 'webDist'> = {}): Fas
   insuranceRoutes(app, db);
   pensionRoutes(app, db);
   investmentRoutes(app, db);
+  statementImportRoutes(app, db);
 
   app.setErrorHandler((err: Error & { statusCode?: number }, _req, reply) => {
     app.log.error(err);
